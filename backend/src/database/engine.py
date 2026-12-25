@@ -116,6 +116,29 @@ class DatabaseEngine:
             logger.error(f"Failed to ensure document columns: {e}")
             raise
 
+    def ensure_user_role_column(self) -> None:
+        """Add the users.role column create_all cannot (it never alters existing tables).
+
+        Idempotent: `ADD COLUMN IF NOT EXISTS` no-ops when the column exists;
+        existing rows inherit the 'user' default.
+        """
+        from sqlalchemy import text
+
+        statements = [
+            (
+                "ALTER TABLE users "
+                "ADD COLUMN IF NOT EXISTS role VARCHAR(20) NOT NULL DEFAULT 'user'"
+            ),
+        ]
+        try:
+            with self.engine.begin() as conn:
+                for stmt in statements:
+                    conn.execute(text(stmt))
+            logger.info("users.role column verified/added")
+        except Exception as e:
+            logger.error(f"Failed to ensure users.role column: {e}")
+            raise
+
     def drop_all_tables(self) -> None:
         """Drop all database tables (for testing only)."""
         try:

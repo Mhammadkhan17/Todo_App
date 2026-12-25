@@ -80,6 +80,9 @@ async def lifespan(app: FastAPI):
         database_engine.ensure_rag_document_columns()
         logger.info("RAG document schema verified/updated")
 
+        database_engine.ensure_user_role_column()
+        logger.info("User role schema verified/updated")
+
     except Exception as e:
         logger.error(f"Startup failed: {e}")
         raise

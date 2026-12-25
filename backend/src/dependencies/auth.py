@@ -69,11 +69,44 @@ def get_current_active_user(current_user: User = Depends(get_current_user)) -> U
 
 def require_admin(current_user: User = Depends(get_current_user)) -> User:
     """Require admin privileges."""
-    # For now, we'll just check if user is active
-    # In a real application, you might have an is_admin field
     if not current_user.is_active:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Admin privileges required"
+        )
+    if current_user.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin privileges required"
+        )
+    return current_user
+
+
+def require_user_or_admin(current_user: User = Depends(get_current_user)) -> User:
+    """Require user or admin role."""
+    if current_user.role not in ("user", "admin"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="User privileges required"
+        )
+    return current_user
+
+
+def allow_guest_or_higher(current_user: User = Depends(get_current_user)) -> User:
+    """Allow guest or higher role (user, admin)."""
+    if current_user.role not in ("guest", "user", "admin"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Insufficient privileges"
+        )
+    return current_user
+
+
+def require_user_role(current_user: User = Depends(get_current_user)) -> User:
+    """Require exact 'user' role (not guest, not admin)."""
+    if current_user.role != "user":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="User role required"
         )
     return current_user

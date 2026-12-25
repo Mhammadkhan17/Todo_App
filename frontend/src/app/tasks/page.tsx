@@ -14,15 +14,29 @@ import { LuxuryCard, LuxuryCardContent } from '@/components/ui/LuxuryCard';
 import { LuxuryButton } from '@/components/ui/LuxuryButton';
 import { PlusIcon } from '@heroicons/react/24/outline';
 import CompactChatWidget from '@/components/chat/CompactChatWidget';
+import { cn } from '@/lib/utils';
 import { motion } from 'framer-motion';
 
 export default function TasksPage() {
   const router = useRouter();
-  const { user, isAuthenticated, isLoading: authLoading, logout } = useAuth(); // Get auth loading state
+  const { user, isAuthenticated, isLoading: authLoading, loginAsGuest, logout } = useAuth();
   const { tasks, statistics, isLoading: tasksLoading, createTask, toggleTask, deleteTask, fetchTasks, fetchStatistics } = useTasks();
   const [showTaskForm, setShowTaskForm] = useState(false);
   const [isCreatingTask, setIsCreatingTask] = useState(false);
   const [filters, setFilters] = useState<TaskFilter>({});
+  const [isGuest, setIsGuest] = useState(false);
+
+  // Detect guest mode from localStorage or user role
+  useEffect(() => {
+    const checkGuestMode = () => {
+      const storedGuest = localStorage.getItem('is_guest');
+      const userRole = user?.role;
+      if (storedGuest === 'true' || userRole === 'guest') {
+        setIsGuest(true);
+      }
+    };
+    checkGuestMode();
+  }, [user]);
 
   // Apply filters to tasks - must be called before any conditional returns (hooks must always run in same order)
   const filteredTasks = useMemo(() => {
@@ -150,8 +164,15 @@ export default function TasksPage() {
     try {
       await createTask(user!.id, data);
       setShowTaskForm(false);
-    } catch {
-      // Error is handled in the hook
+    } catch (err) {
+      // Error is handled in the hook - show guest message for guests
+      if (isGuest) {
+        setShowTaskForm(false);
+        // Show upgrade required modal
+        window.dispatchEvent(new CustomEvent('guest-mode-limited', {
+          detail: { action: 'create_task' }
+        }));
+      }
     } finally {
       setIsCreatingTask(false);
     }
@@ -176,6 +197,10 @@ export default function TasksPage() {
     setFilters(newFilters);
   };
 
+  // Disable task creation for guests
+  const canCreateTask = !isGuest;
+  const canEditDeleteTasks = !isGuest;
+
   return (
     <LuxuryDashboardLayout
       user={user || null}
@@ -198,9 +223,10 @@ export default function TasksPage() {
           <LuxuryButton
             onClick={() => setShowTaskForm(!showTaskForm)}
             className="w-full sm:w-auto"
+            disabled={isGuest}
           >
             <PlusIcon className="h-4 w-4 mr-2" />
-            {showTaskForm ? 'Cancel_Action' : 'Initialize_Task'}
+            {isGuest ? 'Upgrade_Required' : 'Initialize_Task'}
           </LuxuryButton>
         </div>
 
@@ -218,7 +244,7 @@ export default function TasksPage() {
           <LuxuryTaskFilters onFilterChange={handleFilterChange} />
         </div>
 
-        {/* Task Form */}
+        {/* Task Form - restricted for guests */}
         {showTaskForm && (
           <motion.div
             initial={{ opacity: 0, scale: 0.99 }}
@@ -229,15 +255,22 @@ export default function TasksPage() {
               <span className="text-[9px] font-mono text-emerald-500 uppercase tracking-widest">New_Entry_Input</span>
               <div className="h-px flex-1 bg-emerald-500/20" />
             </div>
-            <LuxuryCard variant="elevated">
-              <LuxuryCardContent>
-                <LuxuryTaskForm
-                  onSubmit={handleCreateTask}
-                  onCancel={() => setShowTaskForm(false)}
-                  isLoading={isCreatingTask}
-                />
-              </LuxuryCardContent>
-            </LuxuryCard>
+            {isGuest ? (
+              <div className="p-4 text-center text-stone-500">
+                <p className="text-xs font-mono uppercase tracking-widest">Guest_Mode_Limited</p>
+                <p>Guest mode does not allow task creation. <a href="/auth/signup" className="text-emerald-600 hover underline">Sign up</a> to create tasks.</p>
+              </div>
+            ) : (
+              <LuxuryCard variant="elevated">
+                <LuxuryCardContent>
+                  <LuxuryTaskForm
+                    onSubmit={handleCreateTask}
+                    onCancel={() => setShowTaskForm(false)}
+                    isLoading={isCreatingTask}
+                  />
+                </LuxuryCardContent>
+              </LuxuryCard>
+            )}
           </motion.div>
         )}
 

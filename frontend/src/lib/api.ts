@@ -80,6 +80,7 @@ class ApiClient {
           avatar: userData.image || userData.avatar || userData.picture || null,
           is_active: userData.is_active ?? true,
           email_verified: userData.email_verified ?? false,
+          role: userData.role as 'guest' | 'user' | 'admin' || 'user',
           created_at: userData.created_at || new Date().toISOString(),
           updated_at: userData.updated_at || new Date().toISOString()
         },

@@ -34,6 +34,7 @@ class UserCreate(UserBase):
         min_length=8,
         description="User password (minimum 8 characters)"
     )
+    role: str = Field(default="user", description="User role: 'guest', 'user', or 'admin'")
 
     @field_validator('password')
     @classmethod
@@ -58,6 +59,7 @@ class UserResponse(UserBase):
     created_at: datetime
     updated_at: datetime
     last_login_at: Optional[datetime] = None
+    role: str
 
     class Config:
         from_attributes = True

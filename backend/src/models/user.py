@@ -31,6 +31,7 @@ class User(SQLModel, table=True):
         description="User's full name"
     )
     is_active: bool = Field(default=True, description="Whether user account is active")
+    role: str = Field(default="user", description="User role: 'guest', 'user', or 'admin'")
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), description="Account creation timestamp")
     updated_at: datetime = Field(
         default_factory=lambda: datetime.now(timezone.utc),

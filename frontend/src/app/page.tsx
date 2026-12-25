@@ -2,88 +2,90 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { useSession } from '@/lib/auth';
+import { useAuth } from '@/hooks/useAuth';
 import { motion } from 'framer-motion';
+import { Button } from '@/components/ui/AppButton';
 
 export default function Home() {
   const router = useRouter();
-  const { data: sessionData, isPending } = useSession();
+  const { user, isAuthenticated, isLoading: authLoading, loginAsGuest } = useAuth();
 
   useEffect(() => {
-    // Check authentication status first before redirecting
-    if (!isPending) {
-      if (sessionData && sessionData.user) {
-        // User is authenticated, redirect to dashboard
-        router.replace('/dashboard');
-      } else {
-        // User is not authenticated, redirect to login
-        router.replace('/auth/login');
-      }
+    if (!authLoading && user) {
+      router.replace('/dashboard');
     }
-  }, [sessionData, isPending, router]);
+  }, [authLoading, user, router]);
 
-  if (isPending) {
+  // Show a loader while checking authentication to prevent hydration mismatch
+  if (authLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#0a0a0a] text-[#fafaf9] overflow-hidden relative">
-        {/* Structural Grid Background */}
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#1c1917_1px,transparent_1px),linear-gradient(to_bottom,#1c1917_1px,transparent_1px)] bg-[size:40px_40px] opacity-[0.15]"></div>
-        
-        <main className="relative z-10 flex flex-col items-center max-w-xl w-full px-6">
-          {/* Brand Identity */}
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="mb-12 text-center"
-          >
-            <div className="w-16 h-16 mx-auto bg-emerald-500 rounded-[4px] flex items-center justify-center shadow-[0_0_40px_rgba(16,185,129,0.2)] mb-8">
-              <span className="text-[#0a0a0a] text-3xl font-bold">✓</span>
-            </div>
-            <h1 className="text-4xl font-bold tracking-tighter text-white uppercase mb-2">
-              TodoFlow<span className="text-emerald-500">.</span>
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600"></div>
+      </div>
+    );
+  }
+
+  // If not authenticated after loading, show landing page
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-[#0a0a0a] relative overflow-hidden">
+        {/* Accent stripe */}
+        <div className="absolute top-0 left-0 right-0 h-px bg-emerald-600"></div>
+
+        <main className="max-w-2xl mx-auto px-6 py-20">
+          {/* Brand Hero */}
+          <div className="text-center mb-12">
+            <h1 className="text-5xl font-extrabold tracking-tighter text-white mb-4">
+              TodoFlow
+              <span className="text-emerald-500">.</span>
             </h1>
-            <p className="text-[10px] font-mono text-stone-500 uppercase tracking-[0.3em]">
-              Task Execution Protocol v2.5.0
+            <p className="text-lg text-stone-400 max-w-xl mx-auto">
+              Plan, track, and complete tasks from anywhere — no installation required.
             </p>
-          </motion.div>
-
-          {/* Initialization UI */}
-          <div className="w-full bg-[#0f0f0f] border border-stone-800 rounded-[4px] p-8 shadow-[0_20px_50px_rgba(0,0,0,0.5)]">
-            <div className="flex flex-col gap-6">
-              <div className="flex items-center justify-between border-b border-stone-800/50 pb-4">
-                <span className="text-[10px] font-mono text-stone-500 uppercase tracking-widest">Initialization_Status</span>
-                <span className="text-[10px] font-mono text-emerald-500 animate-pulse uppercase tracking-tighter">Running</span>
-              </div>
-              
-              <div className="space-y-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full" />
-                  <span className="text-xs font-mono text-stone-400">CONNECTING_TO_DATABASE... OK</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full" />
-                  <span className="text-xs font-mono text-stone-400">VERIFYING_ENCRYPTION... OK</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="w-1.5 h-1.5 bg-stone-700 rounded-full animate-pulse" />
-                  <span className="text-xs font-mono text-stone-200">CHECKING_SESSION_IDENTITY...</span>
-                </div>
-              </div>
-
-              <div className="h-1 bg-stone-900 rounded-full overflow-hidden mt-4">
-                <motion.div 
-                  className="h-full bg-emerald-500"
-                  initial={{ width: 0 }}
-                  animate={{ width: '70%' }}
-                  transition={{ duration: 2, ease: "easeInOut", repeat: Infinity }}
-                />
-              </div>
-            </div>
           </div>
 
-          {/* Footer Metadata */}
-          <div className="mt-12 flex flex-col items-center gap-2">
-            <p className="text-[9px] font-mono text-stone-600 uppercase tracking-widest">Systems Secure // AES-256</p>
-            <p className="text-[9px] font-mono text-stone-700 uppercase tracking-widest">&copy; 2026 Kinetic Productivity Labs</p>
+          {/* Controls */}
+          <div className="flex flex-col items-center gap-4 mb-16">
+            {/* Sign In */}
+            <a
+              href="/auth/login"
+              className="relative inline-flex items-center gap-2 py-3 px-6 font-medium text-sm rounded-lg border border-stone-600 text-stone-300 hover:bg-stone-800 transition-colors"
+            >
+              Sign In
+              <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+            </a>
+
+            {/* Create Account */}
+            <a
+              href="/auth/register"
+              className="relative inline-flex items-center gap-2 py-3 px-6 font-medium text-sm rounded-lg border border-emerald-500 bg-emerald-100 text-emerald-700 hover:bg-emerald-200 transition-colors"
+            >
+              Create Account
+              <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M8 14s1.5 2 4 2 4-2 4-2"></path>
+                <line x1="9" y1="9" x2="9.01" y2="9"></line>
+                <line x1="15" y1="9" x2="15.01" y2="9"></line>
+              </svg>
+            </a>
+          </div>
+
+          {/* Guest Mode */}
+          <Button
+            onClick={loginAsGuest}
+            className="w-full py-4 font-bold text-lg rounded-[4px] border-none transition-all duration-300 bg-emerald-600 hover:bg-emerald-500 text-[#0a0a0a] shadow-[0_0_30px_rgba(16,185,129,0.2)]"
+          >
+            Guest Mode
+          </Button>
+
+          {/* Footer */}
+          <div className="mt-12 text-center">
+            <p className="text-xs text-stone-500 uppercase tracking-wider">
+              © 2026 Kinetic Productivity Labs
+            </p>
           </div>
         </main>
       </div>

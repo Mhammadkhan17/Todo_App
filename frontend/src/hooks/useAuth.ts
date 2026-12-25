@@ -13,6 +13,7 @@ interface UseAuthReturn {
   error: string | null;
   login: (credentials: { email: string; password: string }) => Promise<void>;
   register: (data: { email: string; password: string; name?: string }) => Promise<void>;
+  loginAsGuest: () => Promise<void>;
   logout: () => void;
   resetPassword: (data: { email: string }) => Promise<void>;
   clearError: () => void;
@@ -30,6 +31,7 @@ export function useAuth(): UseAuthReturn {
     isAuthenticated,
     login: contextLogin,
     register: contextRegister,
+    loginAsGuest,
     logout: contextLogout,
   } = useNewAuth();
 
@@ -93,6 +95,7 @@ export function useAuth(): UseAuthReturn {
     error,
     login,
     register,
+    loginAsGuest,
     logout,
     resetPassword,
     clearError,

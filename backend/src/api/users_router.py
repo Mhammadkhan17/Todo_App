@@ -26,6 +26,12 @@ async def get_user(
     session: Session = Depends(get_session)
 ):
     """Get user by ID."""
+    # Users can only view their own profile; guests can view but not edit
+    if current_user.role == "guest" and current_user.id != user_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Guest mode limited. Sign up or log in to view full profile."
+        )
     # Users can only view their own profile, or admins can view any profile
     if current_user.id != user_id and not hasattr(current_user, 'is_admin'):
         raise HTTPException(
@@ -52,6 +58,12 @@ async def update_user(
     session: Session = Depends(get_session)
 ):
     """Update user information."""
+    # Guests cannot update their profile
+    if current_user.role == "guest":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Guest mode limited. Sign up or log in to update profile."
+        )
     # Users can only update their own profile, or admins can update any profile
     if current_user.id != user_id and not hasattr(current_user, 'is_admin'):
         raise HTTPException(
@@ -97,6 +109,12 @@ async def get_user_stats(
     session: Session = Depends(get_session)
 ):
     """Get user statistics."""
+    # Guests can view their own stats
+    if current_user.role == "guest" and current_user.id != user_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Guest mode limited. Sign up or log in to view full statistics."
+        )
     # Users can only view their own stats, or admins can view any stats
     if current_user.id != user_id and not hasattr(current_user, 'is_admin'):
         raise HTTPException(

@@ -21,8 +21,27 @@ from src.services.task_service import TaskService
 router = APIRouter()
 
 
-def _authorize(current_user, user_id: int) -> None:
-    if current_user.id != user_id and not hasattr(current_user, "is_admin"):
+def _authorize(current_user, user_id: int, allow_guest: bool = True) -> None:
+    """Authorize user to access tasks.
+    
+    Args:
+        current_user: The current authenticated user
+        user_id: The user_id to check against
+        allow_guest: Whether to allow guest role (default True)
+    """
+    if current_user.role == "guest":
+        if not allow_guest:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Guest mode limited. Sign up or log in to perform this action."
+            )
+        # Guest can only view tasks, not create/edit/delete
+        if current_user.id != user_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Guest mode limited. Sign up or log in to perform this action."
+            )
+    elif current_user.id != user_id and not hasattr(current_user, "is_admin"):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Not authorized to access these tasks",
@@ -42,7 +61,7 @@ async def list_tasks(
     page: int = Query(1, ge=1, description="Page number"),
     size: int = Query(10, ge=1, le=100, description="Items per page"),
 ):
-    _authorize(current_user, user_id)
+    _authorize(current_user, user_id, allow_guest=True)
 
     tasks, total = TaskService.list(
         session,
@@ -73,7 +92,7 @@ async def create_task(
     current_user=Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    _authorize(current_user, user_id)
+    _authorize(current_user, user_id, allow_guest=False)
     return TaskService.create(
         session,
         user_id=user_id,
@@ -91,7 +110,7 @@ async def get_task(
     current_user=Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    _authorize(current_user, user_id)
+    _authorize(current_user, user_id, allow_guest=True)
     return TaskService.get(session, user_id=user_id, task_id=task_id)
 
 
@@ -103,7 +122,7 @@ async def update_task(
     current_user=Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    _authorize(current_user, user_id)
+    _authorize(current_user, user_id, allow_guest=False)
     return TaskService.update(
         session,
         user_id=user_id,
@@ -119,7 +138,7 @@ async def delete_task(
     current_user=Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    _authorize(current_user, user_id)
+    _authorize(current_user, user_id, allow_guest=False)
     TaskService.soft_delete(session, user_id=user_id, task_id=task_id)
     return {"message": "Task marked as completed (soft delete)"}
 
@@ -131,7 +150,7 @@ async def toggle_task_completion(
     current_user=Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    _authorize(current_user, user_id)
+    _authorize(current_user, user_id, allow_guest=False)
     task = TaskService.toggle_completed(session, user_id=user_id, task_id=task_id)
     message = (
         "Task marked as completed"

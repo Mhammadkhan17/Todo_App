@@ -8,13 +8,14 @@ FastAPI router for authentication endpoints.
 from fastapi import APIRouter, Body, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
+from typing import Optional
 
 from src.auth.auth_service import AuthService
 from src.auth.jwt_service import JWTService
 from src.database.session import get_session
 from src.dependencies import get_current_user
 from src.models.user import User
-from src.schemas.user import Token, UserCreate, UserLogin, UserResponse
+from src.schemas.user import Token, UserCreate, UserLogin, UserResponse, UserBase
 
 router = APIRouter()
 
@@ -61,27 +62,38 @@ async def register_user(user_data: UserCreate, session: Session = Depends(get_se
 
 @router.post("/login", response_model=Token)
 async def login_for_access_token(
-    form_data: OAuth2PasswordRequestForm = Depends(),
+    username: str | None = Body(default=None, description="Username or email (required for non-guest login)"),
+    password: str | None = Body(default=None, description="Password (required for non-guest login)"),
+    mode: str = Body(default=None, description="Login mode: 'guest' for guest access"),
     session: Session = Depends(get_session),
 ):
-    """Login and get access token."""
-    user = AuthService.authenticate_user(
-        form_data.username,
-        form_data.password,
-        session=session,
-    )
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect username or password",
-            headers={"WWW-Authenticate": "Bearer"},
+    """Login and get access token.
+
+    Supports both regular login with credentials and guest mode login.
+    """
+    if mode == "guest":
+        # Create guest session
+        user = AuthService.create_guest_session()
+    else:
+        # Regular login with credentials
+        user = AuthService.authenticate_user(
+            username,
+            password,
+            session=session,
         )
+        if not user:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Incorrect username or password",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
 
     # Use enhanced JWT service for token creation
     token_data = {
         "sub": user.username,
         "user_id": user.id,
-        "email": user.email
+        "email": user.email,
+        "role": user.role
     }
 
     token_response = JWTService.create_access_token(

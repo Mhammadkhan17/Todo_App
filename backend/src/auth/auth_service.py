@@ -6,7 +6,9 @@ Handles JWT token generation, verification, and user authentication.
 """
 
 import os
+import secrets
 from datetime import datetime, timedelta, timezone
+from uuid import uuid4
 
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
@@ -147,7 +149,8 @@ class AuthService:
                     email=email,
                     username=username,
                     password_hash=hashed_password,
-                    full_name=full_name
+                    full_name=full_name,
+                    role=role
                 )
 
                 session.add(user)
@@ -158,8 +161,48 @@ class AuthService:
 
         except HTTPException:
             raise
-        except Exception as e:  # noqa: BLE001 - map any failure to HTTP 500
+        except Exception as e:  # noqa: BLE001 - map any failure to 500
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail=f"Failed to create user: {e!s}"
+            )
+
+    @staticmethod
+    def create_guest_session() -> User:
+        """Create a guest user session without requiring credentials.
+
+        Guest users have role='guest' and limited permissions.
+        The guest token is temporary and expires based on session usage.
+        A unique email and username are generated to avoid DB conflicts.
+        """
+        try:
+            with database_engine.get_session() as session:
+                # Generate unique email and username for this guest session
+                token_suffix = secrets.token_hex(4)  # 8-character hex suffix
+                unique_email = f"guest_anon_{token_suffix}@todoflow.dev"
+                unique_username = f"guest_{token_suffix}"
+
+                # Create new guest user
+                hashed_password = AuthService.get_password_hash("guest_temp_pass_123")
+                user = User(
+                    email=unique_email,
+                    username=unique_username,
+                    password_hash=hashed_password,
+                    full_name="Guest User",
+                    role="guest"
+                )
+
+                session.add(user)
+                session.commit()
+                session.refresh(user)
+                session.expunge(user)
+
+                return user
+
+        except HTTPException:
+            raise
+        except Exception as e:  # noqa: BLE001 - map any failure to HTTP 500
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Failed to create guest session: {e!s}"
             )

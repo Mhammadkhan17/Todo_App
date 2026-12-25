@@ -30,6 +30,7 @@ interface AuthContextType {
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, username: string, fullName?: string) => Promise<void>;
+  loginAsGuest: () => Promise<void>;
   logout: () => void;
   refreshToken: () => Promise<boolean>;
 }
@@ -206,6 +207,80 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const loginAsGuest = async () => {
+    try {
+      const backendUrl = getBackendUrl();
+      console.log('Attempting guest login to backend:', backendUrl); // Debug log
+
+      const response = await fetch(`${backendUrl}/api/login`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          mode: 'guest',
+        }),
+      });
+
+      if (!response.ok) {
+        // Try to parse as JSON, but handle cases where response is not JSON
+        let errorData;
+        try {
+          errorData = await response.json();
+        } catch {
+          // If response is not JSON, try to get text or use default message
+          try {
+            const errorText = await response.text();
+            throw new Error(errorText || `Guest login failed with status ${response.status}`);
+          } catch {
+            // If we can't read the response at all, throw a generic error
+            throw new Error(`Guest login failed with status ${response.status}`);
+          }
+        }
+        const message = (errorData.detail as string) || (errorData.message as string) || 'Guest login failed';
+        throw new Error(message);
+      }
+
+      const data = await response.json();
+
+      // Store token and user info
+      const accessToken = data.access_token;
+      setToken(accessToken);
+      localStorage.setItem('auth_token', accessToken);
+      // Store guest flag in localStorage for UI to detect
+      localStorage.setItem('is_guest', 'true');
+      // The refresh pipeline is only alive if we persist the refresh token —
+      // without it scheduleTokenRefresh used to fire into a dead end.
+      if (data.refresh_token) {
+        localStorage.setItem('refresh_token', data.refresh_token);
+      }
+      // Cookie for the Next proxy, lifetime aligned with the access token.
+      setAuthCookie(accessToken);
+
+      // Get user info
+      const userResponse = await fetch(`${getBackendUrl()}/api/me`, {
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+        },
+      });
+
+      if (userResponse.ok) {
+        const userData = await userResponse.json();
+        setUser(userData);
+        localStorage.setItem('user', JSON.stringify(userData));
+      }
+
+      // Schedule token refresh for guest session (24h expiry)
+      scheduleTokenRefresh(accessToken);
+    } catch (error) {
+      if (error instanceof TypeError && error.message.includes('fetch')) {
+        // Network error
+        throw new Error('Network error: Unable to connect to the server. Please check your internet connection and ensure the backend server is running.');
+      }
+      throw error;
+    }
+  };
+
   const register = async (email: string, password: string, username: string, fullName?: string) => {
     try {
       const backendUrl = getBackendUrl();
@@ -369,6 +444,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loading,
     login,
     register,
+    loginAsGuest,
     logout,
     refreshToken,
   };

@@ -11,6 +11,7 @@ export interface User {
   last_login_at?: string;
   name?: string; // For backward compatibility
   avatar?: string | null; // For backward compatibility
+  role?: 'guest' | 'user' | 'admin'; // User role for permission checks
 }
 
 // Task types

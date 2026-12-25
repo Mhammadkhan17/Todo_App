@@ -39,7 +39,20 @@ export default function EnhancedDashboardPage() {
   const router = useRouter();
   const { user, isAuthenticated, isLoading: authLoading, logout } = useAuth();
   const { tasks, statistics, isLoading: tasksLoading, createTask, toggleTask, deleteTask, fetchTasks, fetchStatistics } = useTasks();
-  
+  const [isGuest, setIsGuest] = useState(false);
+
+  // Detect guest mode from localStorage or user role
+  useEffect(() => {
+    const checkGuestMode = () => {
+      const storedGuest = localStorage.getItem('is_guest');
+      const userRole = user?.role;
+      if (storedGuest === 'true' || userRole === 'guest') {
+        setIsGuest(true);
+      }
+    };
+    checkGuestMode();
+  }, [user]);
+
   // Derive recent activities from tasks
   const recentActivities: ActivityItem[] = Array.isArray(tasks) 
     ? [...tasks]
@@ -161,12 +174,19 @@ export default function EnhancedDashboardPage() {
     : [];
 
   const handleCreateTask = async (data: CreateTaskData) => {
+    setIsCreatingTask(true);
     try {
-      setIsCreatingTask(true);
       await createTask(user!.id, data);
       setShowTaskForm(false);
-    } catch {
-      // Error is handled in the hook
+    } catch (err) {
+      // Error is handled in the hook - show guest message for guests
+      if (isGuest) {
+        setShowTaskForm(false);
+        // Show upgrade required modal
+        window.dispatchEvent(new CustomEvent('guest-mode-limited', {
+          detail: { action: 'create_task' }
+        }));
+      }
     } finally {
       setIsCreatingTask(false);
     }
@@ -256,9 +276,10 @@ export default function EnhancedDashboardPage() {
               <LuxuryButton
                 onClick={() => setShowTaskForm(true)}
                 className="px-6"
+                disabled={isGuest}
               >
                 <PlusIcon className="h-4 w-4 mr-2" />
-                Execute_Add
+                {isGuest ? 'Upgrade_Required' : 'Execute_Add'}
               </LuxuryButton>
             </div>
           </motion.div>
