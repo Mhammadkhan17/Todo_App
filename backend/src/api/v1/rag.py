@@ -20,7 +20,7 @@ from sqlmodel import Session, select
 
 from ...agents.todo_agent import process_natural_language_command
 from ...database.session import get_session
-from ...dependencies.auth import get_current_user
+from ...dependencies.auth import get_current_user, require_user_or_admin
 from ...models.rag import ChatMessage, ChatSession, Document
 from ...models.user import User
 from ...rag.chatbot import RAGChatbot
@@ -73,7 +73,7 @@ def get_ingestor() -> DocumentIngestor:
     return DocumentIngestor()
 
 
-CurrentUserDep = Annotated[User, Depends(get_current_user)]
+CurrentUserDep = Annotated[User, Depends(require_user_or_admin)]
 SessionDep = Annotated[Session, Depends(get_session)]
 ChatbotDep = Annotated[RAGChatbot, Depends(get_chatbot)]
 IngestorDep = Annotated[DocumentIngestor, Depends(get_ingestor)]

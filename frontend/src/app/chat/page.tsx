@@ -33,6 +33,7 @@ export type UploadScope = 'universal' | 'chat';
 export default function ChatPage() {
   const { isAuthenticated, loading, user, token, logout } = useAuth();
   const router = useRouter();
+  const [isGuest, setIsGuest] = useState(false);
   const [docsOpen, setDocsOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [sessions, setSessions] = useState<RagSession[]>([]);
@@ -67,6 +68,12 @@ export default function ChatPage() {
   useEffect(() => {
     setDrawersMounted(true);
   }, []);
+
+  useEffect(() => {
+    const storedGuest = localStorage.getItem('is_guest');
+    const userRole = user?.role;
+    setIsGuest(storedGuest === 'true' || userRole === 'guest');
+  }, [user]);
 
   // Redirect to login if not authenticated
   useEffect(() => {
@@ -135,12 +142,12 @@ export default function ChatPage() {
 
   // Restore last active session, then load history + documents
   useEffect(() => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated || isGuest) return;
     const stored = localStorage.getItem(SESSION_KEY);
     if (stored) setActiveSessionId(stored);
     loadSessions(stored);
     loadDocuments();
-  }, [isAuthenticated, loadSessions, loadDocuments]);
+  }, [isAuthenticated, isGuest, loadSessions, loadDocuments]);
 
   const selectSession = (id: string) => {
     setActiveSessionId(id);
@@ -385,6 +392,64 @@ export default function ChatPage() {
   // Don't render if unauthenticated (will redirect via useEffect)
   if (!isAuthenticated) {
     return null;
+  }
+
+  if (isGuest) {
+    return (
+      <LuxuryDashboardLayout user={user || null} onLogout={logout} immersive>
+        <div className="flex h-[100dvh] min-h-96">
+          <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
+            <div className="h-14 shrink-0 flex items-center justify-between px-2 sm:px-3 border-b border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-[#141414]">
+              <div className="flex items-center">
+                <button
+                  type="button"
+                  onClick={() => window.dispatchEvent(new Event('app:open-nav'))}
+                  aria-label="Open navigation"
+                  className="lg:hidden min-h-11 min-w-11 flex items-center justify-center rounded-[4px] text-stone-500 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-[#1a1a1a] transition-colors"
+                >
+                  <Menu className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+              <div className="flex items-center gap-2 sm:gap-3 min-w-0 px-2">
+                <div className="w-6 h-6 bg-emerald-500 flex items-center justify-center rounded-[2px] shrink-0">
+                  <Terminal className="h-3.5 w-3.5 text-[#0a0a0a]" />
+                </div>
+                <div className="min-w-0 text-center">
+                  <h2 className="font-mono text-[11px] font-bold uppercase tracking-widest text-stone-900 dark:text-white truncate">
+                    {'//'} Knowledge_Workspace
+                  </h2>
+                  <div className="flex items-center justify-center gap-1.5 mt-0.5 min-w-0">
+                    <span className="w-1 h-1 bg-amber-500 rounded-full shrink-0" aria-hidden="true"></span>
+                    <span className="font-mono text-[10px] uppercase tracking-widest text-stone-500 dark:text-stone-500 truncate">
+                      Restricted_Mode
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div className="min-h-11 min-w-11" />
+            </div>
+
+            <div className="flex-1 flex items-center justify-center bg-stone-50 dark:bg-[#0a0a0a] p-6">
+              <div className="max-w-lg w-full border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#0f0f0f] rounded-[4px] p-8 text-center">
+                <p className="text-[10px] font-mono font-bold uppercase tracking-[0.3em] text-amber-600 dark:text-amber-400 mb-2">Authentication_Required</p>
+                <h1 className="text-xl font-bold text-stone-900 dark:text-white uppercase tracking-tight mb-3">Sign in to use Chat</h1>
+                <p className="text-sm text-stone-500 mb-6">
+                  Guest mode can browse and create tasks, but the AI chat and document features require an authenticated account.
+                </p>
+                <div className="flex items-center justify-center gap-3">
+                  <a href="/auth/login" className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-[#0a0a0a] text-[10px] font-mono font-bold uppercase tracking-widest rounded-[4px] transition-colors">
+                    Sign_In
+                  </a>
+                  <a href="/auth/register" className="px-5 py-2.5 border border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-300 text-[10px] font-mono font-bold uppercase tracking-widest rounded-[4px] hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors">
+                    Create_Account
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </LuxuryDashboardLayout>
+    );
   }
 
   return (

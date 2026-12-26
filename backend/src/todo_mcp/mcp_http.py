@@ -2,7 +2,7 @@
 
 Run it as a separate ASGI process next to the REST API:
 
-    python -m src.mcp.http
+    python -m src.todo_mcp.mcp_http
 
 Clients must present a JWT access token issued by the REST API
 (`POST /api/auth/login`). Identity comes from the verified token's
@@ -21,14 +21,18 @@ Configuration (environment variables):
 
 import os
 
+from dotenv import load_dotenv
+load_dotenv()
+
 import uvicorn
+from jose import jwt
 from mcp.server.auth.provider import AccessToken, TokenVerifier
 from mcp.server.auth.settings import AuthSettings
 from mcp.server.mcpserver import MCPServer
 
-from src.auth.jwt_service import JWTService
+from src.auth.jwt_service import JWTService, SecurityConfig
 from src.exceptions.custom_exceptions import AuthenticationException
-from src.mcp.server import SessionFactory, create_server
+from src.todo_mcp.server import SessionFactory, create_server
 
 
 class JWTTokenVerifier(TokenVerifier):
@@ -37,7 +41,10 @@ class JWTTokenVerifier(TokenVerifier):
     async def verify_token(self, token: str) -> AccessToken | None:
         try:
             data = JWTService.verify_access_token(token)
-        except AuthenticationException:
+            payload = jwt.get_unverified_claims(token)
+        except (AuthenticationException, Exception):
+            return None
+        if payload.get("role") == "guest":
             return None
         return AccessToken(
             token=token,

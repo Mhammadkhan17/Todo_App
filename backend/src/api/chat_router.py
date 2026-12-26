@@ -9,7 +9,7 @@ from sqlmodel import select
 from ..models.user import User
 from ..models.rag import ChatSession, ChatMessage
 from ..database.engine import database_engine
-from ..dependencies.auth import get_current_user
+from ..dependencies.auth import get_current_user, require_user_or_admin
 from ..agents.todo_agent import process_natural_language_command
 from ..rag.guards import (
     INJECTION_BLOCK_MESSAGE,
@@ -105,7 +105,7 @@ async def process_with_openai_and_mcp(
 @router.post("", response_model=ChatResponse)
 async def chat_endpoint(
     request: ChatRequest,
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_user_or_admin),
 ):
     """
     Stateless chat endpoint that processes natural language commands
@@ -212,7 +212,7 @@ async def chat_endpoint(
 
 
 @router.get("/conversations")
-async def list_conversations(current_user: User = Depends(get_current_user)):
+async def list_conversations(current_user: User = Depends(require_user_or_admin)):
     """
     List all chat conversations for the current user.
     """
@@ -230,7 +230,10 @@ async def list_conversations(current_user: User = Depends(get_current_user)):
 
 
 @router.get("/conversations/{conversation_id}/messages")
-async def get_conversation_messages(conversation_id: str, current_user: User = Depends(get_current_user)):
+async def get_conversation_messages(
+    conversation_id: str,
+    current_user: User = Depends(require_user_or_admin),
+):
     """
     Get all messages for a specific conversation.
     """

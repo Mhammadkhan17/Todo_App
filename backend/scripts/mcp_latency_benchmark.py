@@ -7,7 +7,7 @@ Three paths, same work (list the user's tasks), same database:
   B. in-process MCP      — ``Client(create_server(...))`` over an in-memory
      transport: a real ``ClientSession`` with validation, JSON-RPC framing
      and session dispatch, but no process hop.
-  C. stdio MCP           — spawns ``python -m src.mcp.server`` and talks to it
+  C. stdio MCP           — spawns ``python -m src.todo_mcp.server`` and talks to it
      with ``ClientSession`` over pipes. The subprocess uses ``database_engine``,
      which refuses SQLite, so C only runs when ``DATABASE_URL`` is a reachable
      PostgreSQL URL; otherwise it is reported as skipped.
@@ -41,7 +41,7 @@ from dotenv import load_dotenv
 
 # Path C needs DATABASE_URL (the subprocess uses database_engine, which
 # refuses SQLite); load the repo .env explicitly instead of relying on the
-# load_dotenv() side-effect inside src.mcp.server.
+# load_dotenv() side-effect inside src.todo_mcp.server.
 load_dotenv(BACKEND_ROOT.parent / ".env")
 
 from sqlalchemy.pool import StaticPool
@@ -125,7 +125,7 @@ async def bench_inproc_client(
     user_id: int, iterations: int, warmup: int, engine
 ) -> list[float]:
     from mcp import Client
-    from src.mcp.server import create_server
+    from src.todo_mcp.server import create_server
 
     @contextmanager
     def session_factory():
@@ -159,7 +159,7 @@ async def bench_stdio_client(
 
     params = StdioServerParameters(
         command=sys.executable,
-        args=["-m", "src.mcp.server"],
+        args=["-m", "src.todo_mcp.server"],
         cwd=BACKEND_ROOT,
         env={"MCP_USER_ID": str(user_id), "DATABASE_URL": db_url},
     )

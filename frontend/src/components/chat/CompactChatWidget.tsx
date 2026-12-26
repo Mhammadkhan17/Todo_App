@@ -86,6 +86,13 @@ const CompactChatWidget: React.FC<ChatWidgetProps> = ({
   const toggleExpand = onToggleExpand || (() => setIsExpandedState(!isExpandedState));
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const { user, isAuthenticated } = useAuth();
+  const [isGuest, setIsGuest] = useState(false);
+
+  useEffect(() => {
+    const storedGuest = localStorage.getItem('is_guest');
+    const userRole = user?.role;
+    setIsGuest(storedGuest === 'true' || userRole === 'guest');
+  }, [user]);
 
   useEffect(() => {
     if (scrollAreaRef.current) {
@@ -95,6 +102,16 @@ const CompactChatWidget: React.FC<ChatWidgetProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isGuest) {
+      setMessages(prev => [...prev, {
+        id: Date.now().toString(),
+        content: 'Authentication required. Please sign in or create an account to use the chatbot.',
+        role: 'assistant',
+        timestamp: new Date(),
+      }]);
+      setInputValue('');
+      return;
+    }
     if (!inputValue.trim() || isLoading || !isAuthenticated || !user) return;
 
     const userMessage: Message = {
@@ -250,12 +267,22 @@ const CompactChatWidget: React.FC<ChatWidgetProps> = ({
           </div>
 
           {/* Input Interface */}
+          {isGuest && (
+            <div className="mt-4 mb-2 border border-amber-500/30 bg-amber-500/5 rounded-[4px] px-3 py-3">
+              <p className="text-[10px] font-mono font-bold text-amber-600 dark:text-amber-400 uppercase tracking-widest">
+                Authentication required
+              </p>
+              <p className="mt-1 text-[11px] text-stone-500">
+                You need to sign in to use the chatbot. <a href="/auth/login" className="text-emerald-600 dark:text-emerald-500 underline">Sign in</a>
+              </p>
+            </div>
+          )}
           <form onSubmit={handleSubmit} className="mt-6 flex gap-2">
             <div className="flex-1 relative">
               <input
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
-                placeholder="Enter command payload..."
+                placeholder={isGuest ? "Try typing a message..." : "Enter command payload..."}
                 aria-label="Message the TodoFlow assistant"
                 disabled={isLoading}
                 className="w-full bg-stone-100 dark:bg-[#141414] border border-stone-200 dark:border-stone-800 rounded-[4px] px-4 py-3 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-emerald-600/60 transition-colors placeholder:text-stone-500 placeholder:font-mono placeholder:text-[10px] placeholder:uppercase placeholder:tracking-widest"
@@ -267,7 +294,7 @@ const CompactChatWidget: React.FC<ChatWidgetProps> = ({
             <button
               type="submit"
               aria-label="Send message"
-              disabled={isLoading || !inputValue.trim() || !isAuthenticated || !user}
+              disabled={isLoading || !inputValue.trim()}
               className="bg-emerald-600 hover:bg-emerald-500 disabled:bg-stone-200 disabled:text-stone-400 dark:disabled:bg-stone-900 dark:disabled:text-stone-700 text-[#0a0a0a] font-bold rounded-[4px] px-4 min-h-11 transition-all active:scale-95 flex items-center justify-center"
             >
               {isLoading ? (

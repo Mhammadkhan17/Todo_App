@@ -7,7 +7,7 @@ from contextlib import contextmanager
 import pytest
 from sqlmodel import Session
 
-from src.mcp.server import create_server
+from src.todo_mcp.server import create_server
 from src.models.user import User
 
 

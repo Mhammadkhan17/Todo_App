@@ -16,7 +16,7 @@ from sqlmodel import Session
 
 from mcp import Client
 from src.auth.jwt_service import JWTService
-from src.mcp.http import JWTTokenVerifier, streamable_http_app
+from src.todo_mcp.mcp_http import JWTTokenVerifier, streamable_http_app
 from src.models.task import Task
 from src.services.task_service import TaskService
 from tests.helpers import create_user

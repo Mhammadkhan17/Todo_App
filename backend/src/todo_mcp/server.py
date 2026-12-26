@@ -16,7 +16,7 @@ from sqlmodel import Session, select
 
 from src.database.engine import database_engine
 from src.exceptions.custom_exceptions import TodoException
-from src.mcp.identity import resolve_user_id
+from src.todo_mcp.identity import resolve_user_id
 from src.models.rag import Document
 from src.models.task import Priority, Status
 from src.services.task_service import TaskService

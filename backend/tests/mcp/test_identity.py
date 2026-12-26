@@ -2,7 +2,7 @@ import pytest
 from mcp.server.auth.provider import AccessToken
 from mcp.server.mcpserver.exceptions import ToolError
 
-from src.mcp import identity
+from src.todo_mcp import identity
 
 
 def test_reads_user_id_from_environment(monkeypatch):

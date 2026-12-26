@@ -23,25 +23,25 @@ router = APIRouter()
 
 def _authorize(current_user, user_id: int, allow_guest: bool = True) -> None:
     """Authorize user to access tasks.
-    
-    Args:
-        current_user: The current authenticated user
-        user_id: The user_id to check against
-        allow_guest: Whether to allow guest role (default True)
+
+    Guests may view and manually create their own tasks, but cannot use
+    mutating actions beyond create (update/delete/toggle) or other app
+    capabilities.
     """
     if current_user.role == "guest":
         if not allow_guest:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="Guest mode limited. Sign up or log in to perform this action."
+                detail="Guest mode limited. Sign up or log in to perform this action.",
             )
-        # Guest can only view tasks, not create/edit/delete
         if current_user.id != user_id:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="Guest mode limited. Sign up or log in to perform this action."
+                detail="Not authorized to access these tasks",
             )
-    elif current_user.id != user_id and not hasattr(current_user, "is_admin"):
+        return
+
+    if current_user.id != user_id and not hasattr(current_user, "is_admin"):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Not authorized to access these tasks",
@@ -92,7 +92,7 @@ async def create_task(
     current_user=Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    _authorize(current_user, user_id, allow_guest=False)
+    _authorize(current_user, user_id, allow_guest=True)
     return TaskService.create(
         session,
         user_id=user_id,
