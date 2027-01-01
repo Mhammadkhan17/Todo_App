@@ -20,11 +20,12 @@ interface LoginFormProps {
 
 export default function LoginForm({ onSuccess }: LoginFormProps) {
   const [isLoading, setIsLoading] = useState(false);
+  const [isGuestLoading, setIsGuestLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
 
-  const { login } = useAuth();
+  const { login, loginAsGuest } = useAuth();
 
   const {
     register,
@@ -60,6 +61,23 @@ export default function LoginForm({ onSuccess }: LoginFormProps) {
       setError(errorMessage);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const onGuestLogin = async () => {
+    setIsGuestLoading(true);
+    setError(null);
+
+    try {
+      await loginAsGuest();
+
+      onSuccess?.();
+    } catch (err) {
+      console.error('Guest login error:', err);
+      const errorMessage = err instanceof Error && err.message ? err.message : 'Guest login failed';
+      setError(errorMessage);
+    } finally {
+      setIsGuestLoading(false);
     }
   };
 
@@ -126,7 +144,7 @@ export default function LoginForm({ onSuccess }: LoginFormProps) {
       </AnimatePresence>
 
       {/* Submit Button */}
-      <div className="pt-2">
+      <div className="pt-2 space-y-3">
         <Button
           type="submit"
           className={`w-full py-6 font-bold text-lg rounded-[4px] border-none transition-all duration-300 ${
@@ -135,9 +153,18 @@ export default function LoginForm({ onSuccess }: LoginFormProps) {
               : 'bg-stone-800 text-stone-500 cursor-not-allowed'
           }`}
           loading={isLoading}
-          disabled={isLoading || !isValid || !isDirty}
+          disabled={isLoading || isGuestLoading || !isValid || !isDirty}
         >
           {isLoading ? 'Verifying...' : 'Initialize Session'}
+        </Button>
+        <Button
+          type="button"
+          onClick={onGuestLogin}
+          className="w-full py-6 font-bold text-lg rounded-[4px] border border-stone-700 bg-transparent text-stone-300 hover:bg-stone-800 hover:text-white transition-all duration-300"
+          loading={isGuestLoading}
+          disabled={isLoading || isGuestLoading}
+        >
+          {isGuestLoading ? 'Connecting...' : 'Continue as Guest'}
         </Button>
       </div>
     </form>
