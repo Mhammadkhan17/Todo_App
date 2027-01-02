@@ -25,6 +25,7 @@
 ## Features
 
 - **Authentication** — register, login, token refresh, and revoke flows with JWT (HS256) and Argon2id password hashing.
+- **Guest mode** — try the app without signing up: hit "Continue as Guest" on the sign-in page to get an instant ephemeral session with full task-management access. Guests are read/write on tasks but gated from account-bound features (AI chat assistant and MCP settings); signing up later keeps the workflow intact.
 - **Task management** — full CRUD plus status/priority/due-date filters, text search, pagination, and a one-click completion toggle.
 - **Statistics** — per-user totals, active/completed/overdue counts, priority breakdown, and completion rate.
 - **Dashboard** — filter tabs (all/pending/completed), search, sorting, recent activity, and an inline task form.
@@ -185,6 +186,10 @@ All application routes are prefixed with `/api`. Routes marked **Bearer** requir
 | DELETE | `/api/rag/documents/{id}` | Delete one document (chunks, stored file, row) | Bearer |
 | DELETE | `/api/rag/reset-index` | Clear the caller's chunks and document rows | Bearer |
 | GET | `/health` | Health check | Public |
+
+### Guest mode
+
+Open `/auth/login` and click **Continue as Guest** (beneath *Initialize Session*) to create an ephemeral guest account — no signup required. Guests can create, edit, and complete their own tasks and use the dashboard and stats, but the AI chat assistant and MCP settings are reserved for registered users. Hitting `/` redirects to the sign-in page.
 
 ### Example: create a task
 
